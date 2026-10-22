@@ -1,0 +1,24 @@
+order: 7
+title: gtableViewer
+title_en: gtableViewer
+description: |
+  用 3D 拆解的方式讲解 ggplot2 的 gtable/grob 结构：把一张图拆成一层一层，直观展示每个
+  图层元素由哪里来、按什么顺序叠出来。纯静态（HTML/CSS/JS），没有后端、不依赖 CDN，
+  可直接打开 preview.html 或部署到 GitHub Pages。
+description_en: |
+  A 3D explainer for ggplot2's gtable/grob structure: it peels a ggplot apart layer by
+  layer to show where each visual element comes from and in what order it is drawn.
+  Pure static HTML/CSS/JS — no backend or CDN; open preview.html directly or host it on
+  GitHub Pages.
+url: https://github.com/shadowdeng1994/gtableViewer
+language: JavaScript
+tags:
+  - ggplot2
+  - gtable
+  - 3D 可视化
+  - 教学
+tags_en:
+  - ggplot2
+  - gtable
+  - 3D visualization
+  - teaching

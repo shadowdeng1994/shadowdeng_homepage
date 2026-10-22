@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" class="lang-en theme-light" data-title-en="Software · Shanjun Deng (邓善俊) · Sun Yat-sen University" data-title-zh="软件 · 邓善俊 (Shanjun Deng) · 中山大学生命科学学院">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Software · Shanjun Deng (邓善俊) · Sun Yat-sen University</title>
+  <meta name="author" content="Shanjun Deng (邓善俊)">
+  <meta name="description" content="Open-source software and tools from Shanjun Deng (邓善俊), School of Life Sciences, Sun Yat-sen University (中山大学生命科学学院): LEAP, LEAP_web, TarCA, NpDynamic, FreeDrawInR, gtableViewer, etc.">
+  <meta name="keywords" content="邓善俊, Shanjun Deng, 中山大学, Sun Yat-sen University, software, R package, cell lineage, 细胞谱系, 数据可视化">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://shadowdeng1994.github.io/shadowdeng_homepage/software.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Software · Shanjun Deng (邓善俊)">
+  <meta property="og:url" content="https://shadowdeng1994.github.io/shadowdeng_homepage/software.html">
+  <link rel="stylesheet" href="style.css?v={{ASSET_V}}">
+  <link rel="icon" type="image/png" href="{{LOGO_LIGHT}}?v={{ASSET_V}}">
+  <script>(function(){try{var l=localStorage.getItem('lang');if(l!=='zh'&&l!=='en')l='en';var t=localStorage.getItem('theme');if(t!=='dark'&&t!=='light')t='light';var d=document.documentElement;d.className='lang-'+l+' theme-'+t;d.setAttribute('lang',l==='zh'?'zh-CN':'en');var ti=d.getAttribute('data-title-'+l);if(ti){document.title=ti;}}catch(e){}})();</script>
+  <script src="main.js?v={{ASSET_V}}" defer></script>
+</head>
+<body class="page-list">
+
+<div class="bg-far"></div>
+<div class="bg-near"></div>
+
+<header class="topbar">
+  <div class="nav-inner">
+    <a class="nav-name" href="index.html"><img class="nav-logo logo-light" src="{{LOGO_LIGHT}}?v={{ASSET_V}}" alt=""><img class="nav-logo logo-dark" src="{{LOGO_DARK}}?v={{ASSET_V}}" alt=""><span>HeLab</span></a>
+    <div class="nav-links">
+      <a href="index.html#about"    data-nav="about"><span class="lang-en">About</span><span class="lang-zh">简介</span></a>
+      <a href="index.html#research" data-nav="research"><span class="lang-en">Research</span><span class="lang-zh">研究</span></a>
+      <a href="index.html#papers"   data-nav="papers"><span class="lang-en">Publication</span><span class="lang-zh">文章</span></a>
+      <a href="index.html#news"     data-nav="news"><span class="lang-en">News</span><span class="lang-zh">新闻</span></a>
+      <a href="index.html#software" class="active" data-nav="software"><span class="lang-en">Software</span><span class="lang-zh">软件</span></a>
+      <a href="index.html#contact"  data-nav="contact"><span class="lang-en">Contact</span><span class="lang-zh">联系</span></a>
+    </div>
+    <div class="nav-controls">
+      <button class="theme-switch" type="button" role="switch" aria-checked="false" aria-label="Toggle dark mode"><span class="ls-knob"></span><span class="ts-light">☀</span><span class="ts-dark">☾</span></button>
+      <button class="lang-switch" type="button" role="switch" aria-checked="true" aria-label="Switch language"><span class="ls-knob"></span><span class="ls-zh">中</span><span class="ls-en">En</span></button>
+    </div>
+  </div>
+</header>
+
+<main class="home">
+  <a class="post-back" href="index.html#about"><span class="lang-en">← Back to home</span><span class="lang-zh">← 返回主页</span></a>
+  <section class="section">
+    <div class="section-header">
+      <h2 class="section-title"><span class="lang-en">Software</span><span class="lang-zh">软件</span></h2>
+      <p class="section-subtitle">ALL</p>
+    </div>
+    <ul class="software-list">
+{{SOFTWARE}}
+    </ul>
+    <div class="section-footer">
+      <a class="more-btn" href="https://github.com/shadowdeng1994" target="_blank" rel="noopener"><span class="lang-en">View GitHub</span><span class="lang-zh">访问 GitHub</span></a>
+    </div>
+  </section>
+</main>
+
+<footer><span class="lang-en">Last updated · {{UPDATED_AT}}</span><span class="lang-zh">最近更新 · {{UPDATED_AT}}</span></footer>
+
+</body>
+</html>

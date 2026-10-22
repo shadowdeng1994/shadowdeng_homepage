@@ -35,12 +35,21 @@ def api(path):
 
 
 def parse_repos(list_path):
+    """返回 [(owner/repo, 站点链接或空字符串)]。
+
+    每行：<GitHub 仓库链接>[<空白><站点链接>]。第二列（如 LEAP_web 的
+    https://shadowdeng1994.github.io/LEAP_web/）会作为卡片点击目标。
+    """
     repos = []
     for line in open(list_path, encoding='utf-8'):
-        line = line.strip()
-        m = re.search(r'github\.com/([^/\s]+)/([^/\s#?]+)', line)
+        parts = line.strip().split()
+        if not parts or parts[0].startswith('#'):
+            continue
+        m = re.search(r'github\.com/([^/\s]+)/([^/\s#?]+)', parts[0])
         if m:
-            repos.append((m.group(1) + '/' + m.group(2)).rstrip('/'))
+            full = (m.group(1) + '/' + m.group(2)).rstrip('/')
+            site = parts[1] if len(parts) > 1 else ''
+            repos.append((full, site))
     return repos
 
 
@@ -65,7 +74,7 @@ def main():
     socket.setdefaulttimeout(30)
 
     repos = parse_repos(args.list)
-    for i, full in enumerate(repos, 1):
+    for i, (full, site) in enumerate(repos, 1):
         slug = slug_of(full)
         try:
             repo = api('/repos/' + full)
@@ -80,6 +89,8 @@ def main():
         print('   name=%s  lang=%s  stars=%s' % (name, lang or '?', repo.get('stargazers_count')))
         print('   desc=%s' % desc)
         print('   topics=%s' % topics)
+        if site:
+            print('   site=%s' % site)
 
         # README
         try:
@@ -100,7 +111,7 @@ def main():
                      'title_en: ' + scalar(name),
                      'description: ' + scalar(''),  # 待人工/AI 翻译
                      'description_en: ' + scalar(desc),
-                     'url: https://github.com/' + full,
+                     'url: ' + scalar(site or ('https://github.com/' + full)),
                      'language: ' + scalar(lang)]
             lines.append('tags: []')
             lines.append('tags_en:')

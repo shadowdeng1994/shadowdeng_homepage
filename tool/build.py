@@ -74,7 +74,8 @@ def main():
         cmd.append('--no-citations')
     run(cmd)
 
-    print('\n完成。生成站点在仓库根目录。')
+    print('\n完成。本地预览站点在 local/（用浏览器打开 local/index.html）。')
+    print('GitHub Pages 由推送 main 后的 Actions 构建到 _site/ 并部署。')
 
 
 if __name__ == '__main__':

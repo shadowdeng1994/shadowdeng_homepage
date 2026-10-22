@@ -1,8 +1,9 @@
 # AGENTS.md — shadowdeng_homepage
 
 邓善俊（Shanjun Deng）的个人主页生成器。**源文件在 `sources/` 与 `templates/`、`static/`；
-根目录的 `index.html`、`papers.html`、`news.html`、`news/`、`assets/`、`style.css`、`main.js`、
-`celltree.js`、`logo*.png`、`.nojekyll` 都是生成的产物，不要手改、不要提交。**
+本地预览产物统一生成到 `local/`（`index.html`、`papers.html`、`news.html`、`news/`、`assets/`、
+`style.css`、`main.js`、`celltree.js`、`logo*.png`、`.nojekyll`），全部是生成物，不要手改、不要提交。
+CI 部署时生成到 `_site/`。**根目录保持干净，只放源码、模板、配置和文档。**
 
 ## 目录结构（手动区 vs 生成区）
 
@@ -10,7 +11,7 @@
 - `sources/about/info.yml`（+ 可选 `avatar.jpg`）：个人简介/信息。
 - `sources/papers/*.pdf`：**文章只放 PDF**，其余由脚本生成。
 - `sources/news/*.docx`：**新闻只放 Word**，其余由脚本生成。
-- `sources/software.txt`：**软件只需维护这个清单**（每行一个 GitHub 仓库链接）。
+- `sources/software.txt`：**软件只需维护这个清单**（每行一个 GitHub 仓库链接；可在行尾用空白追加站点链接）。
 - `sources/research/*.yml`：研究方向卡片（通常不动）。
 
 **`content/` —— 全部由 `tool/` 脚本生成，勿手改：**
@@ -20,12 +21,17 @@
 
 `templates/`、`static/`、`tool/`、`update.py` 属于代码/模板。
 
+**`local/` —— 本地预览产物（`python update.py` / `tool/build.py` 生成；已 gitignore）：**
+- `local/index.html`、`local/papers.html`、`local/news.html`、`local/news/<日期>/`、`local/assets/`、
+  `local/style.css`、`local/main.js`、`local/celltree.js`、`local/logo*.png`、`local/.nojekyll`。
+- CI 部署时对应产物生成到 `_site/`（由 `.github/workflows/deploy.yml` 上传）。
+
 ## 常用命令
 
 - **一键更新站点（推荐）**：`python tool/build.py`
   依次：把新 PDF 转 yml、把新 Word 转 md、抓取软件仓库、再生成站点（含刷新引用数）。
-  `--no-net` 可跳过联网步骤。
-- 只生成站点：`python update.py`（默认会先刷新论文引用数，`--no-citations` 跳过；`--out DIR` 指定输出）。
+  输出到 `local/`；`--no-net` 可跳过联网步骤。
+- 只生成站点：`python update.py`（默认输出 `local/`，会先刷新论文引用数，`--no-citations` 跳过；`--out DIR` 指定输出）。
 - 依赖：`pip install -r requirements.txt`（pyyaml、markdown）。Python ≥3.8，无需前端框架/构建工具。
 - **生成产物会带上内容哈希**（`?v={{ASSET_V}}`）：`style.css`、`main.js`、`celltree.js`、logo 任一变化都会自动破缓存。
 
@@ -84,8 +90,12 @@
 
 - 只维护 `sources/software.txt`（每行一个仓库链接，顺序即展示顺序）；`tool/fetch_software.py` 抓取仓库
   简介/语言/主题与 **README**（存 `content/software/*.readme.md`），据此写卡片 yml。
+- **每行可选第二列（空白分隔）写站点/演示链接**：有第二列时，卡片点击跳转该地址；没有则跳 GitHub 仓库。
+  例如：`https://github.com/shadowdeng1994/LEAP_web	https://shadowdeng1994.github.io/LEAP_web/`。
 - **写卡片介绍前先读对应 README**，总结该包的用途；yml 字段：`order`、`title/title_en`、`description/description_en`、
-  `url`、`language`、`tags/tags_en`。整卡可点击，直接跳转对应 GitHub 仓库。
+  `url`、`language`、`tags/tags_en`。整卡可点击；最终链接由 `software.txt` 第二列优先决定。
+- **首页软件区只显示前 6 个**（`update.py` 里 `build_software(..., limit=6)`）；全部卡片在 `software.html`，
+  首页底部 `View all software` 按钮跳转过去，旁边保留 `View GitHub`。
 
 ## 其它约定
 

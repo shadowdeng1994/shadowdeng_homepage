@@ -1,5 +1,7 @@
 https://github.com/shadowdeng1994/LEAP
-https://github.com/shadowdeng1994/LEAP_web
-https://github.com/shadowdeng1994/TarCA.beta
+https://github.com/shadowdeng1994/LEAP_web	https://shadowdeng1994.github.io/LEAP_web/
+https://github.com/shadowdeng1994/TarCA.pro
 https://github.com/shadowdeng1994/NpDynamic
 https://github.com/shadowdeng1994/SarsMutSignature
+https://github.com/shadowdeng1994/FreeDrawInR
+https://github.com/shadowdeng1994/gtableViewer

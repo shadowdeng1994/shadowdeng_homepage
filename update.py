@@ -7,7 +7,7 @@
 （仅用于本地预览；GitHub Actions 中会安装真正的 markdown 包）。
 
 用法：
-    python update.py            # 生成到仓库根目录
+    python update.py            # 生成到 local/（本地预览）
     python update.py --out _site  # 生成到指定目录（供 CI 上传 Pages 产物）
 """
 import os
@@ -206,6 +206,27 @@ def load_software():
     return [d for _, _, d in items]
 
 
+def load_software_links():
+    """读取 sources/software.txt 的「第二列」站点链接。
+
+    每行格式：<GitHub 仓库链接>[<空白><站点链接>]。
+    返回 {GitHub 链接(去尾部斜杠): 站点链接}，用于把卡片点击目标改成第二列；
+    没有第二列的行不进入映射（仍跳 GitHub）。
+    """
+    path = os.path.join(SOURCES, 'software.txt')
+    links = {}
+    if not os.path.exists(path):
+        return links
+    for line in read_text(path).splitlines():
+        parts = line.strip().split()
+        if not parts or parts[0].startswith('#'):
+            continue
+        gh = parts[0].rstrip('/').lower()
+        if len(parts) > 1:
+            links[gh] = parts[1]
+    return links
+
+
 def _paper_date_key(s):
     m = re.match(r'(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?', str(s or ''))
     if not m:
@@ -374,12 +395,16 @@ def build_research(items):
     return '\n'.join(slides)
 
 
-def build_software(items):
+def build_software(items, links=None, limit=None):
+    links = links or {}
+    sel = items[:limit] if limit else items
     out = []
-    for d in items:
+    for d in sel:
         title_en = d.get('title_en') or d.get('title') or d.get('name') or ''
         title = d.get('title') or title_en
         url = str(d.get('url') or '')
+        # software.txt 若给了第二列站点链接，点击卡片时优先跳转该地址
+        url = links.get(url.rstrip('/').lower(), url)
         desc_en = d.get('description_en') or d.get('description') or ''
         desc = d.get('description') or desc_en
         lang = d.get('language') or ''
@@ -588,7 +613,8 @@ def copy_static(out):
 
 def main():
     ap = argparse.ArgumentParser(description='生成静态个人主页')
-    ap.add_argument('--out', default=ROOT, help='输出目录（默认仓库根目录）')
+    ap.add_argument('--out', default=os.path.join(ROOT, 'local'),
+                    help='输出目录（默认 local/，本地预览用；CI 用 --out _site）')
     ap.add_argument('--no-citations', action='store_true',
                     help='跳过按 DOI 抓取引用数（沿用 yml 现有值）')
     args = ap.parse_args()
@@ -626,8 +652,9 @@ def main():
             'No news yet — stay tuned.', '暂无新闻，敬请期待。')
 
     software = load_software()
+    software_links = load_software_links()
     if software:
-        software_html = build_software(software)
+        software_html = build_software(software, software_links, limit=6)
     else:
         software_html = '<li class="software-empty">%s</li>' % lang_block(
             'Repositories coming soon.', '代码库整理中，敬请期待。')
@@ -663,6 +690,20 @@ def main():
                    'NAME_EN': esc(name_en),
                    'NAME_ZH': esc(name_zh),
                    'NEWS': news_all,
+                   'UPDATED_AT': esc(updated),
+                   'ASSET_V': asset_v,
+                   'LOGO_LIGHT': logo_light,
+                   'LOGO_DARK': logo_dark,
+               }))
+
+    software_all_html = (build_software(software, software_links) if software
+                         else '<li class="software-empty">%s</li>' % lang_block(
+                             'Repositories coming soon.', '代码库整理中，敬请期待。'))
+    write_text(os.path.join(out, 'software.html'),
+               fill(read_text(os.path.join(TEMPLATES, 'software.template.html')), {
+                   'NAME_EN': esc(name_en),
+                   'NAME_ZH': esc(name_zh),
+                   'SOFTWARE': software_all_html,
                    'UPDATED_AT': esc(updated),
                    'ASSET_V': asset_v,
                    'LOGO_LIGHT': logo_light,

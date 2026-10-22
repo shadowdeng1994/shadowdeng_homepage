@@ -606,7 +606,7 @@ a.contact-value:hover { color: #0b57d0; }
 .map-link:hover { color: #0b57d0; }
 
 /* ---------- 区块底部按钮 ---------- */
-.section-footer { display: flex; justify-content: flex-end; margin-top: 1.3rem; }
+.section-footer { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: flex-end; margin-top: 1.3rem; }
 .more-btn {
   display: inline-flex; align-items: center; gap: 0.4rem;
   color: #1d6ff2; text-decoration: none;
@@ -627,7 +627,7 @@ a.contact-value:hover { color: #0b57d0; }
 .more-btn:hover::after { transform: translateX(3px); }
 
 /* ==================== 详情页 / 列表子页 ==================== */
-.post { max-width: 760px; margin: 0 auto; padding: 48px 28px 100px; }
+.post { max-width: 900px; margin: 0 auto; padding: 48px 28px 100px; }
 .post article {
   background: linear-gradient(135deg,
     rgba(255, 255, 255, 0.62) 0%,

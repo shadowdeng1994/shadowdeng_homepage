@@ -1,0 +1,24 @@
+order: 6
+title: FreeDrawInR
+title_en: FreeDrawInR
+description: |
+  FreeDrawInR 是一个把自由绘制直接变成 ggplot2 图层的 R 工具箱，用于制作示意图、插图和
+  图表：支持从 PNG 图像描摹轮廓、构建圆/椭圆/扇形/圆角矩形/平滑路径等几何形状、平移缩放
+  旋转坐标系、套用现成主题，并拼装成一张完整的 ggplot2 图。
+description_en: |
+  A small R toolbox for free-form vector drawing directly as ggplot2 layers — trace
+  outlines from PNG images, build geometric shapes (circle, ellipse, fan, rounded
+  rectangle, smooth paths), transform coordinates, apply ready-made themes, and
+  compose everything into a single ggplot2 plot.
+url: https://github.com/shadowdeng1994/FreeDrawInR
+language: R
+tags:
+  - 矢量绘图
+  - 示意图
+  - 数据可视化
+  - ggplot2
+tags_en:
+  - vector drawing
+  - illustration
+  - visualization
+  - ggplot2

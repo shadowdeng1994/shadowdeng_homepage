@@ -1,19 +1,6 @@
 # 由 update.py / tool/build.py 生成的产物（源文件在 sources/、templates/、static/；数据在 content/）
-/index.html
-/papers.html
-/news.html
-/news/
-/assets/
-/style.css
-/main.js
-/celltree.js
-/logo_bright.png
-/logo_dark.png
-/logo.png
-/logo.jpg
-/logo.webp
-/logo.svg
-/.nojekyll
+# 本地预览默认输出到 local/；CI 输出到 _site/。两者都不提交。
+/local/
 /_site
 
 # Python
