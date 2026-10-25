@@ -434,6 +434,139 @@
     sections.forEach(function (sec) { obs.observe(sec); });
   }
 
+  /* ---------- 照片灯箱 ---------- */
+  function initLightbox() {
+    var links = Array.prototype.slice.call(
+      document.querySelectorAll('a.photo-tile, .photo-item a')
+    );
+    if (!links.length) return;
+
+    var box = document.createElement('div');
+    box.className = 'lightbox';
+    box.setAttribute('aria-hidden', 'true');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.innerHTML =
+      '<button class="lightbox-close" type="button" aria-label="Close / 关闭">×</button>' +
+      '<button class="lightbox-prev" type="button" aria-label="Previous photo / 上一张">‹</button>' +
+      '<button class="lightbox-next" type="button" aria-label="Next photo / 下一张">›</button>' +
+      '<figure class="lightbox-figure"><img class="lightbox-img" alt=""></figure>' +
+      '<div class="lightbox-counter" aria-live="polite"></div>';
+    document.body.appendChild(box);
+
+    var img = box.querySelector('.lightbox-img');
+    var counter = box.querySelector('.lightbox-counter');
+    var closeBtn = box.querySelector('.lightbox-close');
+    var prevBtn = box.querySelector('.lightbox-prev');
+    var nextBtn = box.querySelector('.lightbox-next');
+    var current = 0;
+    var lastFocus = null;
+    var suppressClick = false;
+
+    function show(i) {
+      if (i < 0) i = links.length - 1;
+      if (i >= links.length) i = 0;
+      current = i;
+      var link = links[i];
+      var thumb = link.querySelector('img');
+      img.src = link.getAttribute('href');
+      img.alt = (thumb && thumb.alt) || '';
+      counter.textContent = (i + 1) + ' / ' + links.length;
+      var multi = links.length > 1;
+      prevBtn.style.display = multi ? '' : 'none';
+      nextBtn.style.display = multi ? '' : 'none';
+    }
+
+    function open(i, trigger) {
+      lastFocus = trigger || document.activeElement;
+      show(i);
+      box.classList.add('open');
+      box.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('lightbox-open');
+      closeBtn.focus();
+    }
+
+    function close() {
+      box.classList.remove('open');
+      box.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('lightbox-open');
+      img.removeAttribute('src');
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+
+    for (var i = 0; i < links.length; i++) {
+      (function (link, index) {
+        link.addEventListener('click', function (e) {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          e.preventDefault();
+          open(index, link);
+        });
+      })(links[i], i);
+    }
+
+    closeBtn.addEventListener('click', close);
+    prevBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      show(current - 1);
+    });
+    nextBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      show(current + 1);
+    });
+
+    box.addEventListener('click', function (e) {
+      if (suppressClick) return;
+      if (e.target === box) close();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (!box.classList.contains('open')) return;
+      if (e.key === 'Escape') {
+        close();
+        return;
+      }
+      if (e.key === 'ArrowLeft') {
+        show(current - 1);
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        show(current + 1);
+        return;
+      }
+      if (e.key === 'Tab') {
+        var items = [closeBtn];
+        if (links.length > 1) items.push(prevBtn, nextBtn);
+        var idx = items.indexOf(document.activeElement);
+        if (e.shiftKey) {
+          if (idx <= 0) {
+            e.preventDefault();
+            items[items.length - 1].focus();
+          }
+        } else if (idx === -1 || idx === items.length - 1) {
+          e.preventDefault();
+          items[0].focus();
+        }
+      }
+    });
+
+    var touchX = null;
+    box.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 1) touchX = e.touches[0].clientX;
+    }, { passive: true });
+    box.addEventListener('touchend', function (e) {
+      if (touchX === null) return;
+      var dx = e.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(dx) > 50 && links.length > 1) {
+        show(current + (dx < 0 ? 1 : -1));
+        suppressClick = true;
+        setTimeout(function () { suppressClick = false; }, 400);
+      }
+    }, { passive: true });
+  }
+
+  initLightbox();
+
   /* ---------- 初始语言 / 主题 ---------- */
   applyLang(currentLang());
   applyTheme(currentTheme());

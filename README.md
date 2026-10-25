@@ -10,6 +10,7 @@
 | 文章 | `sources/papers/*.pdf`（只放 PDF） |
 | 新闻 | `sources/news/*.docx`（只放 Word） |
 | 软件 | `sources/software.txt`（每行一个仓库链接；可选第二列写站点链接；首页显示 6 个，全部见 `software.html`） |
+| 照片 | `sources/photos/<日期>/`（文件夹名即日期；首页显示最新拼贴，全部见 `photos.html`） |
 | 研究方向 | `sources/research/*.yml`（一般不动） |
 
 其余 `content/` 与本地预览产物 `local/` 都由脚本生成，别手改。

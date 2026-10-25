@@ -12,6 +12,7 @@ CI 部署时生成到 `_site/`。**根目录保持干净，只放源码、模板
 - `sources/papers/*.pdf`：**文章只放 PDF**，其余由脚本生成。
 - `sources/news/*.docx`：**新闻只放 Word**，其余由脚本生成。
 - `sources/software.txt`：**软件只需维护这个清单**（每行一个 GitHub 仓库链接；可在行尾用空白追加站点链接）。
+- `sources/photos/<日期>/`：**照片按日期文件夹放**（文件夹名即日期，如 `2026-10-24`）；首页显示最新拼贴，全部见 `photos.html`。
 - `sources/research/*.yml`：研究方向卡片（通常不动）。
 
 **`content/` —— 全部由 `tool/` 脚本生成，勿手改：**
@@ -22,7 +23,8 @@ CI 部署时生成到 `_site/`。**根目录保持干净，只放源码、模板
 `templates/`、`static/`、`tool/`、`update.py` 属于代码/模板。
 
 **`local/` —— 本地预览产物（`python update.py` / `tool/build.py` 生成；已 gitignore）：**
-- `local/index.html`、`local/papers.html`、`local/news.html`、`local/news/<日期>/`、`local/assets/`、
+- `local/index.html`、`local/papers.html`、`local/news.html`、`local/news/<日期>/`、`local/software.html`、
+  `local/photos.html`、`local/photos/<日期>/`、`local/assets/`、
   `local/style.css`、`local/main.js`、`local/celltree.js`、`local/logo*.png`、`local/.nojekyll`。
 - CI 部署时对应产物生成到 `_site/`（由 `.github/workflows/deploy.yml` 上传）。
 
@@ -32,7 +34,7 @@ CI 部署时生成到 `_site/`。**根目录保持干净，只放源码、模板
   依次：把新 PDF 转 yml、把新 Word 转 md、抓取软件仓库、再生成站点（含刷新引用数）。
   输出到 `local/`；`--no-net` 可跳过联网步骤。
 - 只生成站点：`python update.py`（默认输出 `local/`，会先刷新论文引用数，`--no-citations` 跳过；`--out DIR` 指定输出）。
-- 依赖：`pip install -r requirements.txt`（pyyaml、markdown）。Python ≥3.8，无需前端框架/构建工具。
+- 依赖：`pip install -r requirements.txt`（pyyaml、markdown、Pillow）。Python ≥3.8，无需前端框架/构建工具。
 - **生成产物会带上内容哈希**（`?v={{ASSET_V}}`）：`style.css`、`main.js`、`celltree.js`、logo 任一变化都会自动破缓存。
 
 ## 欢迎页（帷幕）
@@ -95,7 +97,18 @@ CI 部署时生成到 `_site/`。**根目录保持干净，只放源码、模板
 - **写卡片介绍前先读对应 README**，总结该包的用途；yml 字段：`order`、`title/title_en`、`description/description_en`、
   `url`、`language`、`tags/tags_en`。整卡可点击；最终链接由 `software.txt` 第二列优先决定。
 - **首页软件区只显示前 6 个**（`update.py` 里 `build_software(..., limit=6)`）；全部卡片在 `software.html`，
-  首页底部 `View all software` 按钮跳转过去，旁边保留 `View GitHub`。
+  首页底部只有 `View all software` 按钮（`View GitHub` 放在 `software.html`）。
+
+## 照片（Photos）
+
+- 照片放 `sources/photos/<日期>/`，`update.py` 会原样复制到 `local/photos/<日期>/`。
+- 首页 `Photos` 模块在 Software 下方：取最新照片拼成一行，高度约能放下 3 张竖图，宽度按各图比例分配；
+  右下角 `All Photos` 进入 `photos.html`。
+- `photos.html` 为全部照片瀑布流，按日期从新到旧排序（同一天内按文件名倒序）。
+- **点击照片打开灯箱**：左右按钮 / 方向键 / 移动端滑动切换，`Esc`、关闭按钮或点空白处退出。
+- 支持 `.jpg` / `.jpeg` / `.png` / `.webp` / `.gif`；首页拼贴高度上限见 `static/style.css` 的 `.photo-row { max-height }`。
+- **大图自动压缩**：长边超过 1920px 或文件超过 600KB 时，输出到 `local/photos/` 的版本会缩放/重压
+  （JPEG/WebP quality 82）；`sources/photos/` 里的原图不动。压缩需要 Pillow（已写入 `requirements.txt`）。
 
 ## 其它约定
 

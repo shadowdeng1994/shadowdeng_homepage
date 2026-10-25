@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """update.py —— 从 content/ 生成静态个人主页。
 
-依赖：pyyaml、markdown。
+依赖：pyyaml、markdown；照片压缩需要 Pillow（未安装则按原图复制）。
 若运行环境缺少 markdown 包，会自动回退到内置的极简 Markdown 渲染器
 （仅用于本地预览；GitHub Actions 中会安装真正的 markdown 包）。
 
@@ -17,10 +17,17 @@ import glob
 import html
 import shutil
 import hashlib
+import struct
 import argparse
 import datetime
 
 import yaml
+
+try:
+    from PIL import Image, ImageOps
+    _HAS_PIL = True
+except Exception:  # noqa: BLE001
+    _HAS_PIL = False
 
 try:
     import markdown as _markdown
@@ -41,6 +48,7 @@ PAPERS_PDF = os.path.join(SOURCES, 'papers')      # 只放 PDF
 PAPERS_YML = os.path.join(CONTENT, 'papers')      # 由 pdf2yml 生成
 NEWS_DIR = os.path.join(CONTENT, 'news')          # md 与图片由 word2news 生成
 SOFTWARE_DIR = os.path.join(CONTENT, 'software')  # yml 由 fetch_software 生成
+PHOTOS_DIR = os.path.join(SOURCES, 'photos')      # 手动放照片（按日期文件夹）
 
 PLACEHOLDER_RE = re.compile(r'\{\{[A-Z_]+\}\}')
 FRONT_RE = re.compile(r'^\s*---\s*\n(.*?)\n---\s*\n?(.*)$', re.S)
@@ -225,6 +233,286 @@ def load_software_links():
         if len(parts) > 1:
             links[gh] = parts[1]
     return links
+
+
+# ---------------- 照片墙 ----------------
+PHOTO_EXTS = ('.jpg', '.jpeg', '.png', '.webp', '.gif')
+PHOTO_MAX_DIM = 1920              # 长边超过这个像素就缩放
+PHOTO_MAX_BYTES = 600 * 1024      # 超过这个体积就重新压缩
+PHOTO_QUALITY = 82
+PHOTO_THUMB_DIM = 640             # 首页/列表缩略图长边
+PHOTO_THUMB_QUALITY = 80
+if _HAS_PIL:
+    _PHOTO_RESAMPLE = getattr(getattr(Image, 'Resampling', Image), 'LANCZOS', 1)
+
+
+def _photo_size(path):
+    """读取照片宽高；有 Pillow 时按 EXIF 方向校正。"""
+    if _HAS_PIL:
+        try:
+            with Image.open(path) as im:
+                im = ImageOps.exif_transpose(im)
+                return im.size
+        except Exception:  # noqa: BLE001
+            pass
+    return _image_size(path)
+
+
+def _image_size(path):
+    """用标准库读取图片宽高（PNG / JPEG / GIF / WebP），失败返回 (0, 0)。"""
+    try:
+        with open(path, 'rb') as f:
+            head = f.read(32)
+            if head.startswith(b'\x89PNG\r\n\x1a\n'):
+                return struct.unpack('>II', head[16:24])
+            if head[:6] in (b'GIF87a', b'GIF89a'):
+                return struct.unpack('<HH', head[6:10])
+            if head[:4] == b'RIFF' and head[8:12] == b'WEBP':
+                chunk = head[12:16]
+                if chunk == b'VP8X':
+                    return (1 + int.from_bytes(head[24:27], 'little'),
+                            1 + int.from_bytes(head[27:30], 'little'))
+                if chunk == b'VP8 ':
+                    return (struct.unpack('<H', head[26:28])[0] & 0x3fff,
+                            struct.unpack('<H', head[28:30])[0] & 0x3fff)
+                if chunk == b'VP8L':
+                    bits = int.from_bytes(head[21:25], 'little')
+                    return ((bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1)
+            if head[:2] == b'\xff\xd8':  # JPEG
+                f.seek(2)
+                while True:
+                    b = f.read(1)
+                    while b and b != b'\xff':
+                        b = f.read(1)
+                    if not b:
+                        break
+                    marker = f.read(1)
+                    while marker == b'\xff':
+                        marker = f.read(1)
+                    if not marker:
+                        break
+                    if marker[0] in (0xD8, 0xD9):
+                        continue
+                    lb = f.read(2)
+                    if len(lb) < 2:
+                        break
+                    seglen = struct.unpack('>H', lb)[0]
+                    if marker[0] in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6,
+                                     0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                        data = f.read(5)
+                        if len(data) < 5:
+                            break
+                        h, w = struct.unpack('>HH', data[1:5])
+                        return w, h
+                    f.seek(seglen - 2, 1)
+    except Exception:
+        pass
+    return 0, 0
+
+
+def _photo_date(name, path):
+    m = re.match(r'(\d{4})[-_.]?(\d{2})[-_.]?(\d{2})', name)
+    if m:
+        return '%s-%s-%s' % m.groups()
+    try:
+        return datetime.datetime.fromtimestamp(os.path.getmtime(path)).strftime('%Y-%m-%d')
+    except Exception:
+        return ''
+
+
+def _date_key(s):
+    """把 2026-10-24 / 20261024 / 2026.10.24 统一成可排序的 8 位数字。"""
+    digits = re.sub(r'\D', '', str(s or ''))
+    return digits or '00000000'
+
+
+def load_photos():
+    """读取 sources/photos/ 下的照片。
+
+    推荐结构：sources/photos/<日期>/<图片>（文件夹名即日期，如 2026-10-24）。
+    也兼容直接放在 sources/photos/ 下的图片（日期取文件名前缀或文件时间）。
+    按日期从新到旧排序。
+    """
+    if not os.path.isdir(PHOTOS_DIR):
+        return []
+    items = []
+    for entry in sorted(os.listdir(PHOTOS_DIR)):
+        full = os.path.join(PHOTOS_DIR, entry)
+        if os.path.isdir(full):
+            # 日期文件夹
+            for f in sorted(os.listdir(full)):
+                p = os.path.join(full, f)
+                if not os.path.isfile(p) or os.path.splitext(f)[1].lower() not in PHOTO_EXTS:
+                    continue
+                w, h = _photo_size(p)
+                items.append({
+                    'file': f, 'rel': entry + '/' + f, 'date': entry,
+                    'width': w or 1, 'height': h or 1,
+                    'size': os.path.getsize(p),
+                })
+        elif os.path.isfile(full) and os.path.splitext(entry)[1].lower() in PHOTO_EXTS:
+            w, h = _photo_size(full)
+            items.append({
+                'file': entry, 'rel': entry, 'date': _photo_date(entry, full),
+                'width': w or 1, 'height': h or 1,
+                'size': os.path.getsize(full),
+            })
+    items.sort(key=lambda d: (_date_key(d['date']), d['rel']), reverse=True)
+    return items
+
+
+def _photo_aspect(p):
+    w = p.get('width') or 1
+    h = p.get('height') or 1
+    return min(max(w / h, 0.4), 2.6)
+
+
+def build_photo_wall(photos, nominal_width=820, target_h=380):
+    """首页拼接照片墙：取最新的一行，按各图比例横向拼接（约容下 3 张竖图）。"""
+    if not photos:
+        return ('<p class="photo-empty">%s</p>'
+                % lang_block('Photos coming soon.', '照片整理中，敬请期待。'))
+    row, ar_sum = [], 0.0
+    for p in photos:
+        ar = _photo_aspect(p)
+        row.append((p, ar))
+        ar_sum += ar
+        if ar_sum * target_h >= nominal_width:
+            break
+    out = ['<div class="photo-row" style="aspect-ratio: %.4f;%s">'
+           % (ar_sum, (' max-width: %.0fpx; margin: 0 auto;' % (440 * ar_sum)) if len(row) == 1 else '')]
+    for p, ar in row:
+        full = p.get('web_rel') or p['rel']
+        thumb = p.get('thumb_rel') or full
+        out.append(
+            '<a class="photo-tile" href="photos/%s" target="_blank" rel="noopener" '
+            'style="flex: %.4f 1 0;"><img src="photos/%s" alt="%s" loading="lazy"></a>'
+            % (esc(full), ar, esc(thumb), esc(p['file'])))
+    out.append('</div>')
+    return '\n'.join(out)
+
+
+def build_photo_gallery(photos):
+    """全部照片页：瀑布流，从新到旧。"""
+    if not photos:
+        return ('<p class="photo-empty">%s</p>'
+                % lang_block('Photos coming soon.', '照片整理中，敬请期待。'))
+    out = []
+    for p in photos:
+        full = p.get('web_rel') or p['rel']
+        thumb = p.get('thumb_rel') or full
+        out.append(
+            '<figure class="photo-item"><a href="photos/%s" target="_blank" rel="noopener">'
+            '<img src="photos/%s" alt="%s" loading="lazy"></a></figure>'
+            % (esc(full), esc(thumb), esc(p['file'])))
+    return '\n'.join(out)
+
+
+def _photo_target(dest, rel):
+    path = os.path.join(dest, *rel.split('/'))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    return path
+
+
+def _save_jpeg(im, path, quality=PHOTO_QUALITY):
+    im.convert('RGB').save(path, 'JPEG', quality=quality,
+                           optimize=True, progressive=True)
+
+
+def _make_thumb(dest, full_rel, thumb_rel):
+    """从压缩后的全图生成列表/首页用的小图。"""
+    src_path = os.path.join(dest, *full_rel.split('/'))
+    with Image.open(src_path) as im:
+        im = ImageOps.exif_transpose(im)
+        im.thumbnail((PHOTO_THUMB_DIM, PHOTO_THUMB_DIM), _PHOTO_RESAMPLE)
+        ext = os.path.splitext(thumb_rel)[1].lower()
+        out_path = _photo_target(dest, thumb_rel)
+        if ext in ('.jpg', '.jpeg'):
+            _save_jpeg(im, out_path, quality=PHOTO_THUMB_QUALITY)
+        elif ext == '.webp':
+            im.save(out_path, 'WEBP', quality=PHOTO_THUMB_QUALITY, method=6)
+        elif ext == '.png':
+            has_alpha = im.mode in ('RGBA', 'LA') or 'transparency' in im.info
+            if has_alpha:
+                im.save(out_path, 'PNG', optimize=True)
+            else:
+                _save_jpeg(im, out_path, quality=PHOTO_THUMB_QUALITY)
+        else:
+            shutil.copy2(src_path, out_path)
+
+
+def copy_photos(out, photos):
+    """把照片复制到输出目录；过大/过重的照片自动缩放并重新压缩。"""
+    dest = os.path.join(out, 'photos')
+    if os.path.isdir(dest):
+        shutil.rmtree(dest)
+    if not photos:
+        return
+    if not _HAS_PIL:
+        print('  [warn] 未安装 Pillow，照片将按原图复制（pip install Pillow 可启用压缩）')
+
+    for p in photos:
+        src = os.path.join(PHOTOS_DIR, *p['rel'].split('/'))
+        rel = p['rel']
+        ext = os.path.splitext(rel)[1].lower()
+        target_rel = rel
+        done = False
+
+        if _HAS_PIL and ext != '.gif':
+            try:
+                with Image.open(src) as im:
+                    im = ImageOps.exif_transpose(im)
+                    w, h = im.size
+                    too_big = max(w, h) > PHOTO_MAX_DIM
+                    too_heavy = p.get('size', 0) > PHOTO_MAX_BYTES
+                    if too_big or too_heavy:
+                        if too_big:
+                            im.thumbnail((PHOTO_MAX_DIM, PHOTO_MAX_DIM), _PHOTO_RESAMPLE)
+                        if ext in ('.jpg', '.jpeg'):
+                            target_rel = rel
+                            _save_jpeg(im, _photo_target(dest, target_rel))
+                        elif ext == '.png':
+                            has_alpha = (im.mode in ('RGBA', 'LA')
+                                         or 'transparency' in im.info)
+                            if has_alpha:
+                                target_rel = rel
+                                im.save(_photo_target(dest, target_rel), 'PNG', optimize=True)
+                            else:
+                                target_rel = os.path.splitext(rel)[0] + '.jpg'
+                                _save_jpeg(im, _photo_target(dest, target_rel))
+                        elif ext == '.webp':
+                            target_rel = rel
+                            im.save(_photo_target(dest, target_rel), 'WEBP',
+                                    quality=PHOTO_QUALITY, method=6)
+                        else:
+                            target_rel = rel
+                            shutil.copy2(src, _photo_target(dest, target_rel))
+                        done = True
+                        # 压缩后反而更大：回退原图
+                        if target_rel == rel:
+                            target = _photo_target(dest, target_rel)
+                            if os.path.getsize(target) >= p.get('size', 0):
+                                shutil.copy2(src, target)
+            except Exception as e:  # noqa: BLE001
+                print('  [warn] 照片压缩失败，使用原图: %s (%s)' % (rel, e))
+                done = False
+                target_rel = rel
+
+        if not done:
+            target_rel = rel
+            shutil.copy2(src, _photo_target(dest, target_rel))
+
+        p['web_rel'] = target_rel
+        if _HAS_PIL and ext != '.gif':
+            thumb_rel = 'thumbs/' + target_rel
+            try:
+                _make_thumb(dest, target_rel, thumb_rel)
+                p['thumb_rel'] = thumb_rel
+            except Exception as e:  # noqa: BLE001
+                print('  [warn] 缩略图生成失败，使用原图: %s (%s)' % (rel, e))
+                p['thumb_rel'] = target_rel
+        else:
+            p['thumb_rel'] = target_rel
 
 
 def _paper_date_key(s):
@@ -639,6 +927,8 @@ def main():
     logo_light, logo_dark = logo_files()
 
     avatar_src = copy_assets(info, out)
+    photos = load_photos()
+    copy_photos(out, photos)
     about_html = build_about(info, avatar_src)
     research_html = build_research(load_research())
     papers = load_papers()
@@ -659,6 +949,8 @@ def main():
         software_html = '<li class="software-empty">%s</li>' % lang_block(
             'Repositories coming soon.', '代码库整理中，敬请期待。')
 
+    photos_html = build_photo_wall(photos)
+
     idx = fill(read_text(os.path.join(TEMPLATES, 'index.template.html')), {
         'NAME_EN': esc(name_en),
         'NAME_ZH': esc(name_zh),
@@ -667,6 +959,7 @@ def main():
         'PAPERS': build_papers(lead_papers, 5),
         'NEWS': news_latest,
         'SOFTWARE': software_html,
+        'PHOTOS': photos_html,
         'UPDATED_AT': esc(updated),
         'ASSET_V': asset_v,
         'LOGO_LIGHT': logo_light,
@@ -704,6 +997,17 @@ def main():
                    'NAME_EN': esc(name_en),
                    'NAME_ZH': esc(name_zh),
                    'SOFTWARE': software_all_html,
+                   'UPDATED_AT': esc(updated),
+                   'ASSET_V': asset_v,
+                   'LOGO_LIGHT': logo_light,
+                   'LOGO_DARK': logo_dark,
+               }))
+
+    write_text(os.path.join(out, 'photos.html'),
+               fill(read_text(os.path.join(TEMPLATES, 'photos.template.html')), {
+                   'NAME_EN': esc(name_en),
+                   'NAME_ZH': esc(name_zh),
+                   'PHOTOS': build_photo_gallery(photos),
                    'UPDATED_AT': esc(updated),
                    'ASSET_V': asset_v,
                    'LOGO_LIGHT': logo_light,

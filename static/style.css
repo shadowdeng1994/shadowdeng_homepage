@@ -581,6 +581,92 @@ html.theme-dark .sw-lang { color: #9cc4ff; background: rgba(106, 168, 255, 0.14)
 html.theme-dark .sw-tags li { color: #8fa8c8; }
 html.theme-dark .software-empty { background: rgba(24, 40, 66, 0.5); border-color: rgba(120, 170, 255, 0.28); color: #9fb3d0; }
 
+/* ---------- 照片墙 ---------- */
+.photo-wall { border-radius: 12px; }
+.photo-row {
+  display: flex; gap: 8px; width: 100%; max-height: 440px;
+  border-radius: 12px; overflow: hidden;
+}
+.photo-tile {
+  display: block; height: 100%; min-width: 0;
+  border-radius: 8px; overflow: hidden; background: #eef4ff;
+}
+.photo-tile img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: transform 0.35s ease;
+}
+.photo-tile:hover img { transform: scale(1.04); }
+.photo-empty {
+  margin: 0; padding: 1.5rem; width: 100%;
+  background: rgba(29, 111, 242, 0.04); border: 1px dashed rgba(29, 111, 242, 0.25);
+  border-radius: 12px; color: #6b83a3; font-size: 0.92rem; text-align: center;
+}
+.photo-gallery { columns: 3; column-gap: 10px; }
+.photo-gallery:has(.photo-empty) { columns: 1; }
+.photo-item { margin: 0 0 10px; break-inside: avoid; }
+.photo-item a { display: block; }
+.photo-item img {
+  width: 100%; height: auto; display: block; border-radius: 10px;
+  transition: transform 0.3s ease, box-shadow 0.2s;
+}
+.photo-item img:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(19, 58, 120, 0.16); }
+html.theme-dark .photo-tile { background: rgba(24, 40, 66, 0.5); }
+html.theme-dark .photo-empty { background: rgba(24, 40, 66, 0.5); border-color: rgba(120, 170, 255, 0.28); color: #9fb3d0; }
+
+/* ---------- 照片灯箱 ---------- */
+body.lightbox-open { overflow: hidden; }
+.lightbox {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+  background: rgba(6, 12, 24, 0.9);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+.lightbox.open { opacity: 1; visibility: visible; pointer-events: auto; }
+.lightbox-figure {
+  margin: 0; display: flex; align-items: center; justify-content: center;
+  max-width: 92vw; max-height: 88vh;
+}
+.lightbox-img {
+  max-width: 92vw; max-height: 88vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 8px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  background: rgba(255, 255, 255, 0.04);
+  transform: scale(0.96); transition: transform 0.25s ease;
+}
+.lightbox.open .lightbox-img { transform: scale(1); }
+.lightbox-close,
+.lightbox-prev,
+.lightbox-next {
+  position: absolute; z-index: 1; border: 0; cursor: pointer;
+  width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; background: rgba(255, 255, 255, 0.12);
+  font-size: 1.6rem; line-height: 1;
+  transition: background 0.2s, transform 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.lightbox-close:hover,
+.lightbox-prev:hover,
+.lightbox-next:hover { background: rgba(255, 255, 255, 0.24); }
+.lightbox-close:focus-visible,
+.lightbox-prev:focus-visible,
+.lightbox-next:focus-visible { outline: 2px solid #8ec5ff; outline-offset: 2px; }
+.lightbox-close { top: 18px; right: 18px; font-size: 1.8rem; }
+.lightbox-prev { left: 18px; top: 50%; transform: translateY(-50%); }
+.lightbox-next { right: 18px; top: 50%; transform: translateY(-50%); }
+.lightbox-prev:hover { transform: translateY(-50%) scale(1.06); }
+.lightbox-next:hover { transform: translateY(-50%) scale(1.06); }
+.lightbox-counter {
+  position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%);
+  padding: 0.35rem 0.8rem; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12); color: #e8f1ff;
+  font-size: 0.8rem; letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- 联系我们 ---------- */
 .contact-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 1.6rem; align-items: start; }
 .contact-list { list-style: none; margin: 0; padding: 0; }
@@ -727,6 +813,15 @@ footer {
   .contact-grid { grid-template-columns: 1fr; gap: 1.2rem; }
   .contact-map { height: 260px; }
   .software-list { grid-template-columns: 1fr; }
+  .photo-row { max-height: 300px; gap: 6px; }
+  .photo-gallery { columns: 2; }
+  .lightbox { padding: 12px; }
+  .lightbox-img { max-width: 94vw; max-height: 82vh; }
+  .lightbox-close { top: 10px; right: 10px; }
+  .lightbox-prev { left: 8px; }
+  .lightbox-next { right: 8px; }
+  .lightbox-prev, .lightbox-next { width: 38px; height: 38px; font-size: 1.4rem; }
+  .lightbox-counter { bottom: 12px; }
   .post { padding: 32px 18px 80px; }
   .post-title { font-size: 1.45rem; }
 }
